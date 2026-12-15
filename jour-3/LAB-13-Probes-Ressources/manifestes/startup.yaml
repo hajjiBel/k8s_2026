@@ -1,0 +1,27 @@
+# Application lente à démarrer : 40 secondes avant d'être opérationnelle.
+# La startup probe lui accorde jusqu'à 12 x 5 = 60 secondes. Pendant ce temps,
+# la liveness probe est suspendue ; elle prend le relais ensuite.
+apiVersion: v1
+kind: Pod
+metadata:
+  name: startup-demo
+spec:
+  # Délai d'arrêt réduit à 5 s : sh ignore SIGTERM, on évite d'attendre les 30 s par défaut.
+  terminationGracePeriodSeconds: 5
+  containers:
+    - name: app
+      image: busybox:1.36
+      command: ["sh", "-c"]
+      args:
+        - echo "Chargement (40 s)..."; sleep 40; touch /tmp/demarre;
+          echo "Application prête"; sleep 3600
+      startupProbe:
+        exec:
+          command: ["cat", "/tmp/demarre"]
+        periodSeconds: 5
+        failureThreshold: 12
+      livenessProbe:
+        exec:
+          command: ["cat", "/tmp/demarre"]
+        periodSeconds: 5
+        failureThreshold: 1
